@@ -1,4 +1,4 @@
-"""Treino, comparação baseline x candidatos, quality gate e registro (MLflow).
+﻿"""Treino, comparação baseline x candidatos, quality gate e registro (MLflow).
 
 Uso local:   python -m src.train
 Databricks:  MLFLOW_TRACKING_URI=databricks MLFLOW_REGISTRY_URI=databricks-uc
@@ -34,10 +34,10 @@ from src.model_wrapper import RiskModel
 
 
 # ------------------------------------------------------------------ modelos
-def _inde_only():
+def _single(col):
     from sklearn.compose import ColumnTransformer
     from sklearn.impute import SimpleImputer
-    return ColumnTransformer([("inde", SimpleImputer(strategy="median"), ["inde"])])
+    return ColumnTransformer([(col, SimpleImputer(strategy="median"), [col])])
 
 
 def build_models() -> Dict[str, dict]:
@@ -46,8 +46,8 @@ def build_models() -> Dict[str, dict]:
     return {
         "baseline_dummy_prior": {"kind": "baseline", "pipe": Pipeline([
             ("m", DummyClassifier(strategy="prior"))])},
-        "baseline_logreg_inde_atual": {"kind": "baseline", "pipe": Pipeline([
-            ("prep", _inde_only()), ("m", LogisticRegression(class_weight="balanced", max_iter=1000))])},
+        "baseline_logreg_ida": {"kind": "baseline", "pipe": Pipeline([
+            ("prep", _single("ida")), ("m", LogisticRegression(class_weight="balanced", max_iter=1000))])},
         "cand_logreg": {"kind": "candidate", "pipe": Pipeline([
             ("prep", make_preprocessor(scale=True)),
             ("m", LogisticRegression(C=0.5, class_weight="balanced", max_iter=2000, random_state=rs))])},
@@ -185,15 +185,15 @@ def run(data_path: str | None = None, register: bool = True) -> dict:
                 _log_json(seg, "segment_report.json")
                 if spec["kind"] == "candidate":
                     _log_model(RiskModel(pipe, thr), signature=infer_signature(
-                        Xte.head(5), RiskModel(pipe, thr).predict(None, Xte.head(5))),
-                        input_example=Xte.head(3), code_paths=["src"])
+                        Xte.head(5).astype(float), RiskModel(pipe, thr).predict(None, Xte.head(5))),
+                        input_example=Xte.head(3).astype(float), code_paths=["src"])
                 results[name] = {**m, "kind": spec["kind"], "segments": seg}
                 run_ids[name] = child.info.run_id
 
         # seleção por CV (nunca pelo teste) entre os candidatos
         cands = {k: v for k, v in results.items() if v["kind"] == "candidate"}
         best = max(cands, key=lambda k: cands[k]["cv_pr_auc"])
-        base_name = "baseline_logreg_inde_atual"
+        base_name = "baseline_logreg_ida"
         gate = quality_gate(results[best], results[base_name])
         summary = {"selected": best, "selected_run_id": run_ids[best], "gate": gate,
                    "metrics": {k: {m: round(x, 4) for m, x in v.items() if isinstance(x, float)}
@@ -225,3 +225,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     out = run(a.data, register=not a.no_register)
     print(json.dumps(out, ensure_ascii=False, indent=2))
+
+

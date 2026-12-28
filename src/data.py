@@ -1,4 +1,4 @@
-"""Ingestão, padronização e verificação de qualidade da base PEDE (2022-2025)."""
+﻿"""Ingestão, padronização e verificação de qualidade da base PEDE (2022-2025)."""
 from __future__ import annotations
 
 import glob
@@ -89,8 +89,8 @@ def standardize_snapshot(raw: pd.DataFrame, year: int) -> pd.DataFrame:
     d["genero"] = np.where(g.str.startswith(("f", "menina")), "F", np.where(g.str.startswith(("m", "menino")), "M", "NA"))
     for c in ["inde", "ian", "ida", "ieg", "iaa", "ips", "ipp", "ipv", "mat", "por", "ing"]:
         d[c] = d[c].clip(0, 10)  # arredondamentos tipo IPV=10.01 -> 10
-    d = d.drop_duplicates(subset="ra", keep="first")
-    keep = ["ra", "ano", "genero"] + [c for c in FEATURES if c in d] + ["ipp"]
+    d[[c for c in FEATURES if c in d]] = d[[c for c in FEATURES if c in d]].astype(float)  # contrato de schema: tudo double\n    d = d.drop_duplicates(subset="ra", keep="first")
+    keep = ["ra", "ano", "genero", "inde"] + [c for c in FEATURES if c in d] + ["ipp"]
     return d[keep].reset_index(drop=True)
 
 
@@ -125,3 +125,5 @@ def quality_report(df: pd.DataFrame, target: str | None = TARGET_COL) -> dict:
         rep["target_rate"] = round(float(df[target].mean()), 4)
         rep["target_counts"] = {int(k): int(v) for k, v in df[target].value_counts().items()}
     return rep
+
+

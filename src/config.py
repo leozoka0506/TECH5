@@ -1,4 +1,4 @@
-"""Configuração central do projeto (alvo, features, quality gate).
+﻿"""Configuração central do projeto (alvo, features, quality gate).
 
 Os critérios do quality gate são definidos AQUI, antes de qualquer treino, e não
 devem ser ajustados depois de observar o resultado no conjunto de teste.
@@ -24,7 +24,7 @@ SCORING_YEAR = 2025   # base mais recente; sem alvo observável -> usada p/ infe
 FEATURES = [
     "fase", "idade", "tempo_casa", "defasagem",
     "ian", "ida", "ieg", "iaa", "ips", "ipv",
-    "mat", "por", "ing", "inde", "n_av",
+    "mat", "por", "ing", "n_av",
 ]
 SEGMENT_COLS = ["genero"]
 
@@ -41,7 +41,7 @@ REQUIRED_NOT_NULL = ["fase", "idade"]
 # ---------------------------------------------------------------- modelagem
 RANDOM_STATE = 42
 CV_SPLITS = 5
-TARGET_RECALL = 0.70  # limiar escolhido no CV (OOF): maior limiar com recall >= 0.70
+TARGET_RECALL = 0.80  # limiar no CV (OOF): maior limiar com recall >= 0.80 (margem p/ queda de recall entre anos; ver model card)
 
 # ---------------------------------------------------------------- quality gate (holdout temporal)
 GATE = {
@@ -55,3 +55,5 @@ GATE = {
 EXPERIMENT_NAME = os.getenv("MLFLOW_EXPERIMENT_NAME", "passos-magicos-risco")
 MODEL_NAME = os.getenv("MODEL_NAME", "passos_magicos_risco")  # em UC: catalogo.schema.modelo
 MODEL_ALIAS = "champion"
+
+
