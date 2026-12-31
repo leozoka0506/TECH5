@@ -1,32 +1,34 @@
-# Arquitetura
+# Arquitetura Técnica End-to-End
 
 ```mermaid
 flowchart LR
-  X[Excel PEDE 2022-2025] --> B[(Delta bronze: pede_raw)]
-  B --> S[(Delta silver: snapshots padronizados + qualidade)]
-  S --> F[Pares t -> t+1 / alvo INDE t+1 < 6,2]
-  F --> T[Treino: baselines + candidatos<br/>CV agrupado + holdout temporal]
-  T --> M[(MLflow runs)]
-  M --> G{Quality gate}
-  G -- aprovado --> R[(Registro de modelo<br/>Unity Catalog / Model Registry<br/>alias champion)]
-  G -- reprovado --> X2[Não promove]
-  R --> E[Model Serving endpoint<br/>ou inferência em batch/notebook]
-  E --> C[Cliente: notebook / script REST]
-  E --> L[(Log de previsões)] --> D[Monitoramento: PSI, qualidade, desempenho anual]
+  X[Planilha PEDE 2022–2025] --> B["Delta Bronze\nbronze_pede_2022..2025\n(colunas sanitizadas)"]
+  B --> S["Delta Silver\nEducação Básica + Fases harmonizadas 2025\nPonte auditada 2024→2025 (100% INDE 22/23)"]
+  S --> D["Divisão Temporal Zero-Leakage\nDev: 2022→2023 + 2023→2024 (GroupKFold)\nHoldout: 2024→2025"]
+  D --> T["Treino & Avaliação (MLflow)\n3 Baselines vs. 3 Candidatos\nGráficos + Calibração + Erros + Segmentos"]
+  T --> G{Quality Gate fixo}
+  G -- Aprovado --> R["Unity Catalog / Model Registry\npassos_magicos_risco @champion\n(assinatura estrita float64)"]
+  G -- Reprovado --> X2[Não promove]
+  R --> E["Deploy & Consumo\nModel Serving REST (scale-to-zero)\nou PyFunc Registry -> gold_predictions_2025"]
+  E --> C["Clientes\nsrc/client.py + app/streamlit_app.py\n(aviso ético + top 3 fatores)"]
+  E --> M["Monitoramento (Notebook 04)\nPSI features + drift predições\ngold_drift_monitoring"]
 ```
 
-## Componentes
-| Camada | Código | Observação |
+## Mapeamento de Módulos
+| Camada | Arquivo(s) | Responsabilidade |
 |---|---|---|
-| Dados | `src/data.py` | padroniza as 4 abas, trata `INCLUIR`, idade corrompida, fase vs turma |
-| Features | `src/features.py` | imputação por mediana + indicador de nulo, escala (logreg) dentro do Pipeline (sem vazamento) |
-| Validação | `src/validation.py` | tipos, faixas, obrigatórios; usada no treino e dentro do modelo servido |
-| Treino/gate | `src/train.py`, `src/config.py` | baselines (prior, IDA) + 3 candidatos; gate fixo |
-| Modelo servido | `src/model_wrapper.py` | pyfunc: valida entrada → probabilidade, flag, limiar, aviso |
-| Inferência | `src/predict.py`, `src/client.py` | local (registry) e REST (Model Serving) |
-| Monitoramento | `src/monitoring.py` | PSI e qualidade |
+| Configuração | `src/config.py` | Alvo, população, features, faixas de validação, `TARGET_RECALL` e `GATE` fixo |
+| Dados & Qualidade | `src/data.py` | Sanitização Bronze, harmonização 2025 (PDF p.7), ponte longitudinal 2024→2025, `quality_report` |
+| Engenharia de Features | `src/features.py` | `PedagogicalFeatureEngineer` (`min_ind`, `std_ind`, `gap_iaa_ida`), imputação e escala dentro do Pipeline |
+| Validação de Entrada | `src/validation.py` | Contrato `float64`, colunas obrigatórias, tipos e faixas plausíveis (`InputValidationError`) |
+| Wrapper Explicável | `src/model_wrapper.py` | `RiskModel` pyfunc: probabilidade calibrada, `risk_tier`, top 3 indicadores pedagógicos e aviso ético |
+| Treino, Gate & Registro | `src/train.py` | 3 baselines vs 3 candidatos, gráficos PNG, análise de erros, auditoria por segmento e registro `@champion` |
+| Inferência & Consumo | `src/predict.py`, `src/client.py`, `app/streamlit_app.py` | Batch local/Delta, cliente REST (Databricks / MLflow Serving), interface leve Streamlit |
+| Monitoramento | `src/monitoring.py` | PSI pós-harmonização (2022–2023 vs 2024/2025), drift de probabilidades preditas e alertas |
+| Relatório Técnico | `src/generate_report.py` | Gera `docs/relatorio_tecnico_apresentacao.pdf` (10 slides 16:9 com dados e gráficos reais) |
+| Notebooks Databricks | `notebooks/01..04_*.py` | Pipeline Medallion completo na plataforma Databricks |
 
-## Ambientes
-Local: MLflow com SQLite (`mlflow.db`). Databricks: `MLFLOW_TRACKING_URI=databricks`, `MLFLOW_REGISTRY_URI=databricks-uc`,
-`MODEL_NAME=<catalogo>.<schema>.passos_magicos_risco` (ver `notebooks/`). Se Model Serving não estiver disponível no Free Edition,
-usar inferência via `mlflow.pyfunc.load_model` (não alegar endpoint).
+## Estratégia de Compatibilidade com Databricks Free Edition
+- **Registro**: prioriza **Unity Catalog** (`databricks-uc`); se houver restrição de permissão, registra automaticamente no Workspace Model Registry (`databricks`).
+- **Deploy**: tenta criar/atualizar endpoint **Serverless Model Serving** (`scale_to_zero_enabled=True`). Se o workspace Free Edition não disponibilizar Serving, o notebook 03 registra a limitação explicitamente sem alegar endpoint e executa a alternativa oficial via `mlflow.pyfunc.load_model("models:/...@champion")` gravando `gold_predictions_2025` no Delta Lake.
+- **Segurança**: nenhum token/credencial no código ou notebooks; chamadas REST leem apenas `DATABRICKS_HOST`, `DATABRICKS_TOKEN` e `SERVING_ENDPOINT` (ou `MLFLOW_SERVING_URL`).

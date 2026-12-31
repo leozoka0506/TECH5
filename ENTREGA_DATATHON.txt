@@ -1,0 +1,80 @@
+================================================================================
+ENTREGA DATATHON FASE 5 — PASSOS MÁGICOS + DATABRICKS (AI SCIENTIST / MLOPS)
+================================================================================
+ATENÇÃO: Não inclua tokens, senhas, chaves ou credenciais neste arquivo.
+
+01. REPOSITÓRIO GITHUB
+- Link: https://github.com/leozoka0506/TECH5
+- Branch principal: main
+- Conteúdo: src/, notebooks/ (01 a 04), app/streamlit_app.py, tests/, docs/ e README.md
+  com instruções completas de reprodução local e no Databricks.
+
+02. PIPELINE DE DADOS E FEATURES
+- Código: https://github.com/leozoka0506/TECH5/blob/main/src/data.py
+          https://github.com/leozoka0506/TECH5/blob/main/src/features.py
+- Notebook Databricks: https://github.com/leozoka0506/TECH5/blob/main/notebooks/01_data_quality_and_features.py
+- Tabelas Delta:
+  * Bronze: workspace.passos_magicos.bronze_pede_2022..2025 (colunas sanitizadas)
+  * Silver: workspace.passos_magicos.silver_snapshot_2022..2025
+            workspace.passos_magicos.silver_dev_2022_2024 (n=1.248)
+            workspace.passos_magicos.silver_test_2024_2025 (n=750, ponte auditada 100% INDE 22/23)
+- Evidência no Databricks: [COLE AQUI O LINK/PRINT DO NOTEBOOK 01 E DO CATALOG EXPLORER]
+
+03. EXPERIMENTOS MLFLOW
+- Código: https://github.com/leozoka0506/TECH5/blob/main/src/train.py
+- Notebook Databricks: https://github.com/leozoka0506/TECH5/blob/main/notebooks/02_train_and_evaluate.py
+- Comparativo (3 baselines x 3 candidatos) e gráficos:
+  https://github.com/leozoka0506/TECH5/tree/main/docs/figures
+- Link/captura dos runs no Databricks MLflow:
+  [COLE AQUI O LINK/PRINT DO EXPERIMENTO /Users/<seu_usuario>/passos-magicos-risco]
+
+04. MODELO REGISTRADO
+- Nome esperado (Unity Catalog): workspace.passos_magicos.passos_magicos_risco
+- Alias: @champion | Candidato vencedor: cand_logreg_l2
+- Assinatura: 16 features float64 (fase e idade obrigatórias; demais opcionais com imputação)
+  -> risk_probability, risk_flag, risk_tier, threshold, top_factors, aviso
+- Link/captura no Databricks (versão e aba Schema/Signature):
+  [COLE AQUI O LINK/PRINT DO MODELO REGISTRADO @champion NO CATALOG EXPLORER]
+
+05. QUALITY GATE DOCUMENTADO
+- Critérios definidos antes do treino final em src/config.py (holdout 2024->2025):
+  * ROC-AUC >= 0,75                -> 0,8756 [OK]
+  * PR-AUC lift vs prevalência>=1,5 -> 3,5203 [OK]
+  * PR-AUC >= baseline IDA + 0,05   -> +0,2340 [OK]
+  * PR-AUC >= baseline INDE + 0,01  -> +0,0305 [OK]
+  * Recall >= 0,60                  -> 0,7109 [OK]
+  * Brier Score <= 0,15             -> 0,1092 [OK]
+- Resultado: PASSED (detalhes em docs/latest_metrics.json e docs/model_card.md)
+- Evidência no Databricks (gate_summary.json): [COLE AQUI O PRINT DO GATE NO NOTEBOOK 02 / MLFLOW]
+
+06. DEPLOY E INFERÊNCIA
+- Notebook Databricks: https://github.com/leozoka0506/TECH5/blob/main/notebooks/03_register_and_inference.py
+- Wrapper PyFunc explicável: https://github.com/leozoka0506/TECH5/blob/main/src/model_wrapper.py
+- Modo de deploy executado no workspace Free Edition:
+  [INFORME AQUI: Endpoint Model Serving ativo (URL) OU alternativa oficial via MLflow pyfunc -> tabela gold_predictions_2025]
+- Evidência de entrada válida + teste de entrada inválida (ieg=15.0 -> HTTP 400 / InputValidationError):
+  [COLE AQUI O PRINT DA EXECUÇÃO DO NOTEBOOK 03]
+
+07. APLICAÇÃO OU CLIENTE DE CONSUMO
+- Cliente REST / Local: https://github.com/leozoka0506/TECH5/blob/main/src/client.py
+- Interface leve (Streamlit): https://github.com/leozoka0506/TECH5/blob/main/app/streamlit_app.py
+- Todas as saídas exibem faixa de atenção, top 3 indicadores pedagógicos e o aviso explícito
+  de que o sinal apoia a investigação humana e não substitui decisão pedagógica.
+
+08. MONITORAMENTO E GOVERNANÇA
+- Plano: https://github.com/leozoka0506/TECH5/blob/main/docs/monitoring_plan.md
+- Código: https://github.com/leozoka0506/TECH5/blob/main/src/monitoring.py
+- Notebook Databricks: https://github.com/leozoka0506/TECH5/blob/main/notebooks/04_monitoring_and_governance.py
+- Tabela Delta: workspace.passos_magicos.gold_drift_monitoring
+- Evidência no Databricks: [COLE AQUI O LINK/PRINT DO NOTEBOOK 04 / TABELA gold_drift_monitoring]
+
+09. RELATÓRIO TÉCNICO E APRESENTAÇÃO (PDF)
+- Arquivo versionado no repositório (10 slides 16:9):
+  https://github.com/leozoka0506/TECH5/blob/main/docs/relatorio_tecnico_apresentacao.pdf
+- Model Card completo: https://github.com/leozoka0506/TECH5/blob/main/docs/model_card.md
+- Arquitetura: https://github.com/leozoka0506/TECH5/blob/main/docs/architecture.md
+
+10. VÍDEO DEMONSTRATIVO (ATÉ 5 MINUTOS)
+- Roteiro pronto em: https://github.com/leozoka0506/TECH5/blob/main/docs/guia_databricks_e_video.md
+- Link do vídeo (YouTube não listado / Google Drive / Loom):
+  [COLE AQUI O LINK DO VÍDEO DE ATÉ 5 MINUTOS]

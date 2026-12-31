@@ -1,4 +1,4 @@
-"""Validação de entrada compartilhada por treino, predição e serving."""
+"""Validação de entrada compartilhada por treino, predição, wrapper pyfunc e cliente."""
 from __future__ import annotations
 
 import numpy as np
@@ -12,9 +12,9 @@ class InputValidationError(ValueError):
 
 
 def validate_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """Valida colunas, tipos e faixas. Retorna DataFrame numérico na ordem de FEATURES."""
+    """Valida colunas, tipos e faixas plausíveis. Retorna DataFrame float64 na ordem de FEATURES."""
     if not isinstance(df, pd.DataFrame):
-        raise InputValidationError("A entrada deve ser um DataFrame/lista de registros.")
+        raise InputValidationError("A entrada deve ser um DataFrame ou lista de registros.")
     if df.empty:
         raise InputValidationError("Entrada vazia.")
     missing = [c for c in FEATURES if c not in df.columns]

@@ -8,13 +8,14 @@ from src.validation import InputValidationError, validate_frame
 
 def _valid():
     row = {c: 7.0 for c in FEATURES}
-    row.update(fase=3, idade=12, tempo_casa=2, defasagem=-1, n_av=3)
+    row.update(fase=4.0, idade=12.0, tempo_casa=2.0, defasagem=-1.0, n_av=3.0, pedra_prev=3.0)
     return pd.DataFrame([row])
 
 
 def test_valid_input_passes_and_orders_columns():
     out = validate_frame(_valid()[FEATURES[::-1]])
     assert list(out.columns) == FEATURES
+    assert all(str(dt) == "float64" for dt in out.dtypes)
 
 
 def test_missing_column_rejected():
@@ -24,9 +25,14 @@ def test_missing_column_rejected():
 
 def test_out_of_range_rejected():
     df = _valid()
-    df["ieg"] = 15
+    df["ieg"] = 15.0
     with pytest.raises(InputValidationError, match="fora da faixa"):
         validate_frame(df)
+
+    df2 = _valid()
+    df2["pedra_prev"] = 5.0
+    with pytest.raises(InputValidationError, match="fora da faixa"):
+        validate_frame(df2)
 
 
 def test_non_numeric_rejected():
@@ -38,7 +44,8 @@ def test_non_numeric_rejected():
 
 def test_required_null_rejected_but_optional_null_allowed():
     df = _valid()
-    df["ing"] = np.nan  # opcional -> imputado
+    df["ing"] = np.nan
+    df["pedra_prev"] = np.nan
     validate_frame(df)
     df["idade"] = np.nan
     with pytest.raises(InputValidationError, match="obrigatório"):

@@ -1,13 +1,14 @@
-# Documentos e dados do case (não versionados: a base está em
+# Documentos e dados do case na raiz (não versionados: a base está em
 # https://github.com/FIAP/Pos_Tech_DTAT/tree/main/Fase%205/Datathon)
-*.pdf
+/*.pdf
 *.xlsx
 data/
 
-# MLflow local
+# MLflow local e logs de inferência
 mlruns/
 mlartifacts/
 mlflow.db
+predictions_log.csv
 
 # Python
 __pycache__/
